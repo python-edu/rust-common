@@ -38,3 +38,13 @@ test-lab ── biblioteki (nie odwrotnie)
 - Identyfikator w wyniku jest indeksem w konkretnym zbiorze — nie trwałym ID pliku lub dokumentu.
 - Wyszukiwanie jest synchroniczne dla wywołującego; równoległość wewnętrzna nie zastępuje pracy w tle w aplikacji.
 - API Rust (nie usługa HTTP); niższe typy implementacyjne matching nie są domyślnym kontraktem integracji. Szczegóły: [API](docs/API.md).
+
+
+## Skanowanie natywne (filesystem 0.1.1)
+
+- Jeden mechanizm odwiedzania drzewa (`visit_tree`), bez drugiej kopii filtrów.
+- `scan` / `scan_with_options` / `scan_project_text`: dotychczasowe listy UTF-8, najpierw w głąb, sortowanie po zakończeniu.
+- `walk`: natywne względne PathBuf i typ wpisu, w szerz od najpłytszych poziomów; callback bez magazynowania listy wynikowej w bibliotece.
+- Linki mogą być zwracane, nigdy nie są rekurencyjnie przeszukiwane. Niezależne przełączniki ukrytych plików i katalogów, również Windows, oraz istniejące filtry techniczne.
+- Domyślne limity i granice montowań pozostają. Jawny klient może zachować wcześniejszą politykę skanowania wybranego korzenia, a zgłaszane limity nie mogą być ignorowane. Chronione magazyny oraz systemowe katalogi native walk pozostają niedostępne.
+- Anulowanie przez AtomicBool lub false z callbacku; odbiorca kontroluje backpressure i ważność wyników.

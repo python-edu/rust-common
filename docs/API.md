@@ -8,7 +8,7 @@ Nie potrzeba uruchamiać Selio, Edutora, laboratorium ani serwera.
 | Chcesz | Użyj | Najważniejsze API |
 |---|---|---|
 | Filtrować listy i szukać nazw | rust-common-search | Settings, Profile, Query, CandidateCorpus |
-| Skanować dysk | rust-common-filesystem | roots, home_dir, scan, scan_with_options, Limits |
+| Skanować dysk | rust-common-filesystem | roots, home_dir, scan, scan_with_options, walk, Limits |
 | Podpowiadać słowa | rust-common-words + search | Index, SourceKind, CandidateMeta |
 | Pokazać popularne komendy/rozszerzenia | rust-common-catalog | COMMANDS, EXTENSIONS |
 | Własny algorytm nad pojedynczym tekstem | rust-common-matching | moduły literal, smart, path_terms itd. |
@@ -94,6 +94,41 @@ Dla katalogów zmień Kind na Directories i profil na Directories.
 Nie otwieraj elementu na podstawie samego tekstu zapytania; powiąż trafienie z właściwym korzeniem i danymi hosta, sprawdź przed wykonaniem akcji.
 Skanowanie nie jest obserwatorem zmian; odświeżanie organizuje aplikacja.
 
+### Natywne odkrywanie wpisów (od filesystem 0.1.1)
+
+`scan` nadal zwraca jednorodną listę względnych napisów. Gdy potrzebujesz
+mieszanych typów, nie-UTF-8, linków lub wyników w trakcie skanowania, użyj
+`walk` (tag repozytorium v0.1.1 po publikacji).
+
+```rust
+use rust_common_filesystem::{walk, EntryKind, Limits, WalkOptions};
+use std::{path::Path, sync::atomic::AtomicBool};
+fn discover(root: &Path) {
+    let stop = AtomicBool::new(false);
+    let options = WalkOptions::default();
+    let stats = walk(root, Limits::default(), &options, &stop, |entry| {
+        let path = root.join(entry.relative);
+        println!("{:?}: {}", entry.kind, path.display());
+        true // false: odbiorca zakończył pracę
+    }).expect("skan");
+    println!("Wpisy: {}, limit: {:?}", stats.candidates, stats.limit);
+}
+```
+
+- WalkOptions: filters (ScanOptions), hidden_files, hidden_directories,
+  include_links, cross_mounts. Domyślne opcje pomijają ukryte i techniczne
+  katalogi, zwracają linki i nie przekraczają montowań Linux.
+- EntryKind: File, Directory, Link, BrokenLink. Entry.relative to PathBuf.
+- Dla istniejącego klienta przekaż jego ustawienia jawnie, nie zmieniaj
+  konfiguracji hosta. Limits::unbounded jest tylko jawną, kompatybilną
+  polityką klienta kontrolującego zasoby; nowe użycia zaczynają od default.
+- Callback jest synchroniczny. Zlecaj walk na wątku roboczym, przesyłaj
+  natywne wpisy do hosta. Zamknięty odbiorca powinien zwrócić false.
+- Anulowany skan nie jest kompletny. Chronione katalogi poświadczeń nie są
+  przeszukiwane również po ręcznym wybraniu korzenia. Żaden link nie jest
+  użyty do rekurencji.
+- Nie wykonuj akcji na lossy wyświetlanej nazwie; zachowaj oryginalny PathBuf.
+
 ## 5. Uzupełnianie słów (bez LSP)
 
 ```rust
@@ -150,7 +185,7 @@ jest błędem kompilacji (`deny(missing_docs)` we wszystkich pięciu bibliotekac
 | Biblioteka | Zalecane API aplikacji |
 |---|---|
 | search | Profile, Mode, Case, Quality, Sort, Strategy, Settings, Query, Candidate, CandidateCorpus, CandidateMeta, Hit, Results, Cancelled |
-| filesystem | Kind, Limits, ScanOptions, Stats, Scan, ScanError, RootChoice, home_dir, roots, scan, scan_with_options, scan_project_text, project_text_name |
+| filesystem | Kind, Limits, ScanOptions, Stats, Scan, ScanError, RootChoice, home_dir, roots, scan, scan_with_options, scan_project_text, project_text_name, walk, WalkOptions, Entry, EntryKind |
 | words | Index, SourceKind, Word, WordMeta, tokens |
 | catalog | Command, Extension, COMMANDS, EXTENSIONS |
 | matching | Niskopoziomowo: literal, contiguous, path_terms, smart, regex_query, typo, accent; typowy klient korzysta z search |

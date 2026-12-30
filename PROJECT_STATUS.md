@@ -26,11 +26,11 @@
 
 ## Wersja i wdrożenie
 
-- Kod ma wersję Cargo 0.1.0; tag `v0.1.0` i publikacja na mygit wymagają potwierdzenia po teście dokumentacji/API.
+- Tag `v0.1.0` opublikowano na mygit (8da96534b72a6e9cbae8de0809417a5bf62aec3e). Przygotowywany jest filesystem 0.1.1.
 - Kontrakt API: [docs/API.md](docs/API.md); wersja przed 1.0, zmiany oznaczamy nowymi wersjami, aplikacje przypinają tag i Cargo.lock.
 - Oba testy kontraktu klienta zaliczone; Rustdoc wygenerowany bez błędów.
 - Uzupełniono komentarze publicznego API i dodano kontrolę braku dokumentacji. Wszystkie nowe doctesty zaliczone, Rustdoc wygenerowany bez błędów na Legionie.
-- Portal docs.lan: lokalne przygotowanie przez `just prepare-docs v0.1.0`, publikacja istniejącym SCP i generate-docs; oczekuje potwierdzenia.
+- Portal docs.lan: dokumentacja v0.1.0 i wszystkie pięć stron Rustdoc zostały opublikowane i sprawdzone HTTP.
 - Nie ma potwierdzonych testów najnowszej wersji na Windows ani macOS. Nie ma JNI/FFI dla Kotlin.
 - Licencja własnego kodu do jawnego ustalenia przed publikacją poza prywatną infrastrukturą. Słownik testowy ma zachowane informacje licencyjne.
 
@@ -41,3 +41,13 @@
 3. Edutor: podpowiedzi leksykalne i testy Linux/Windows; macOS pilnie z uwagi na zajęcia.
 4. Selio: niezależny worktree, integracja wyszukiwania plików, folderów, list.
 5. Kolejne zmiany rdzenia wyłącznie z mierzalną potrzebą, bez wymuszania aktualizacji obu aplikacji.
+
+
+## Zgodność migracji Selio — filesystem 0.1.1 (przed wydaniem)
+
+- Selio potrzebuje mieszanych natywnych wpisów, linków/uszkodzonych linków, osobnych filtrów ukrytych plików/katalogów i strumieniowego skanu. API 0.1.0 nie mogło zastąpić istniejącego skanera.
+- Dodano walk i wspólne przejście dla starego i nowego API; pozostałe biblioteki i algorytmy dopasowania bez zmian.
+- Przypadki testowe: kolejność płytkich wyników, natywne ścieżki, filtry, wykluczenia chronione, linki, anulowanie, limity, zgodność zbioru ze starym API.
+- Benchmark syntetyczny: czas pierwszego wpisu i pełnego przejścia; porównanie zbiorów, nie deklaracja przewagi nad istniejącym Selio.
+- Legion: 195 wykonań testów zaliczonych, Rustdoc OK, benchmark zgodności OK. Windows/macOS natywnie pozostają do sprawdzenia.
+- Po testach: tag v0.1.1 i aktualizacja dokumentacji portalu; dopiero potem podmiana skanera Selio z zachowaniem konfiguracji i dotychczasowego interfejsu. Edutor może niezależnie pozostać na v0.1.0.

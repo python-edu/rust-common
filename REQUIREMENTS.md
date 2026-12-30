@@ -46,8 +46,11 @@ Dotychczasowe szczegółowe ustalenia: [archiwum](docs/history/2026-12-30/REQUIR
 ## 4. System plików
 
 - Skan wybranego korzenia, home, dostępnych dysków/montowań, plików albo katalogów; ścieżki względne.
-- Bez odczytu treści w zwykłym skanie; bez wchodzenia w symlinki, reparse points, magazyny poświadczeń i zagnieżdżone montowania na Linuxie.
+- Bez odczytu treści w zwykłym skanie; bez wchodzenia w symlinki, reparse points, magazyny poświadczeń i domyślnie zagnieżdżone montowania na Linuxie. Jawna polityka kompatybilnego skanu może pozwalać na montowania w wybranym zakresie. Nie dotyczy to chronionych katalogów.
 - Domyślnie pomijaj katalogi techniczne. TOML pozwala włączyć pojedyncze lub wszystkie; obowiązkowych wykluczeń poświadczeń nie wolno wyłączyć.
+- Skan natywny ma obsługiwać razem pliki, katalogi, zwykłe i uszkodzone linki (bez rekurencji do celu), niezależną widoczność ukrytych plików i katalogów (w tym atrybut Windows), oryginalne PathBuf także dla nie-UTF-8 oraz stopniowe przekazywanie płytkich wyników.
+- Jeden wspólny mechanizm przejścia; zachowaj kontrakt listowego API 0.1.0.
+- Przerwij skan na flagę anulowania lub odmowę dalszego odbioru. Host może stosować jawne limity lub zachować wcześniejszą politykę zakresu; osiągnięcie limitu nie jest pełnym wynikiem.
 - Raportuj limity, brak dostępu i pominięcia. Nie obiecuj pełnego indeksu dysku.
 - Skan projektu dla słów węższy; tylko jawnie wybrane projekty, limity, bez plików binarnych i wrażliwych. Za bezpieczny odczyt treści odpowiada host.
 

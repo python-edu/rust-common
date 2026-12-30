@@ -1943,7 +1943,7 @@ version = "0.1.0"
 
 [[package]]
 name = "rust-common-filesystem"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "toml_edit 0.22.27",
 ]

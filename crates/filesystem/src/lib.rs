@@ -1,6 +1,7 @@
 //! Odkrywa nazwy i metadane plików oraz katalogów w wybranym korzeniu.
 //! Nie czyta zawartości plików i nie zależy od interfejsu lub wyszukiwarki.
-//! Ścieżki wynikowe są względne, UTF-8 i mają separator / na wszystkich systemach.
+//! scan zwraca względne ścieżki UTF-8 z separatorem /; walk przekazuje
+//! natywne PathBuf, typy wpisów i wyniki stopniowo.
 //! Skanowanie może mieć ograniczenia i pominięcia opisane w [Stats].
 //!
 //! # Przykład konfiguracji
@@ -16,6 +17,8 @@
 #![deny(missing_docs)]
 
 use std::{collections::HashSet, fs, io, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering}};
+mod walk;
+pub use walk::{walk, Entry, EntryKind, WalkOptions};
 
 /// Rodzaj elementów zwracanych przez skaner.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -37,6 +40,15 @@ pub struct Limits {
     pub max_visited: usize,
     /// Maksymalna głębokość przejścia względem korzenia.
     pub max_depth: usize,
+}
+impl Limits {
+    /// Brak limitów liczbowych, wyłącznie dla jawnej polityki klienta,
+    /// który sam kontroluje zużycie zasobów i anulowanie. Domyślne limity
+    /// są zalecane dla nowych zastosowań.
+    pub const fn unbounded() -> Self {
+        Self { max_candidates: usize::MAX, max_candidate_bytes: usize::MAX,
+            max_visited: usize::MAX, max_depth: usize::MAX }
+    }
 }
 impl Default for Limits {
     fn default() -> Self {
@@ -66,7 +78,7 @@ impl Default for ScanOptions {
     }
 }
 fn same_name(a:&str,b:&str)->bool{
-    if cfg!(windows){a.eq_ignore_ascii_case(b)}else{a==b}
+    if cfg!(windows){a.eq_ignore_ascii_case(b) || (!a.is_ascii() || !b.is_ascii()) && a.to_lowercase()==b.to_lowercase()}else{a==b}
 }
 impl ScanOptions {
     /// Zwraca domyślną politykę ze świadomym pomijaniem technicznych katalogów.
@@ -95,7 +107,7 @@ pub struct Stats {
     pub candidate_bytes: usize,
     /// Liczba niedostępnych wpisów lub błędów dostępu w skanie.
     pub inaccessible: usize,
-    /// Liczba pominiętych symlinków/reparse points.
+    /// Liczba napotkanych symlinków/reparse points: scan je pomija, walk może je zwrócić.
     pub symlinks: usize,
     /// Liczba pominiętych katalogów przez polityki wykluczeń.
     pub excluded_dirs: usize,
@@ -281,63 +293,23 @@ pub fn project_text_name(path:&Path)->bool{
 }
 
 fn scan_inner(root:&Path,kind:Kind,limits:Limits,cancel:&AtomicBool,project:bool,options:&ScanOptions)->Result<Scan,ScanError>{
-    if cancel.load(Ordering::Relaxed) { return Err(ScanError::Cancelled); }
-    let root = root.canonicalize().map_err(ScanError::Io)?;
-    if root.ancestors().any(excluded) || (project && root.ancestors().any(project_excluded)) {
-        return Err(ScanError::Io(io::Error::new(io::ErrorKind::PermissionDenied, "credential store excluded")));
-    }
-    let mut stack = vec![fs::read_dir(&root).map_err(ScanError::Io)?];
-    let mounts = mount_boundaries();
-    let mut stats = Stats::default();
+    let root = walk::checked_root(root, project, false, cancel)?;
+    let policy = walk::Policy { filters: options, hidden_files: true,
+        hidden_directories: true, include_links: false, cross_mounts: false,
+        project, native: false };
     let mut values = Vec::new();
-    loop {
-        if cancel.load(Ordering::Relaxed) { return Err(ScanError::Cancelled); }
-        let Some(entries) = stack.last_mut() else { break; };
-        let Some(next) = entries.next() else { stack.pop(); continue; };
-        if stats.visited >= limits.max_visited { stats.limit = Some("visited"); break; }
-        stats.visited += 1;
-        let entry = match next { Ok(e) => e, Err(_) => { stats.inaccessible += 1; continue; } };
-        let path = entry.path();
-        let typ = match entry.file_type() { Ok(t) => t, Err(_) => { stats.inaccessible += 1; continue; } };
-        if typ.is_symlink() { stats.symlinks += 1; continue; }
-        match reparse(&path) {
-            Ok(true) => { stats.symlinks += 1; continue; }
-            Err(_) => { stats.inaccessible += 1; continue; }
-            Ok(false) => {}
+    let stats = walk::visit_tree(&root, limits, &policy, cancel, |path, entry, stats| {
+        if !matches!((kind, entry), (Kind::Files, EntryKind::File) | (Kind::Directories, EntryKind::Directory)) {
+            return Ok(true);
         }
-        if typ.is_dir() {
-            if mounts.contains(&path) || (cfg!(target_os = "linux") && ["/proc", "/sys", "/dev"].iter().any(|p| path == Path::new(p))) {
-                stats.mount_boundaries += 1; continue;
-            }
-            if excluded(&path) || (project && project_excluded(&path)) { stats.excluded_dirs += 1; continue; }
-            if options.excludes(&path){stats.excluded_dirs+=1;stats.optional_excluded_dirs+=1;continue;}
-        }
-        if project && typ.is_file() && !project_text_name(&path) { stats.filtered_files += 1; continue; }
-        if (typ.is_file() && kind == Kind::Files) || (typ.is_dir() && kind == Kind::Directories) {
-            let relative = path.strip_prefix(&root).expect("child of root");
-            if let Some(text) = relative.to_str() {
-                let normalized = if cfg!(windows) { text.replace('\\', "/") } else { text.to_owned() };
-                if values.len() >= limits.max_candidates { stats.limit = Some("candidates"); break; }
-                if stats.candidate_bytes.saturating_add(normalized.len()) > limits.max_candidate_bytes {
-                    stats.limit = Some("candidate_bytes"); break;
-                }
-                stats.candidate_bytes += normalized.len();
-                values.push(normalized);
-            } else { stats.non_unicode += 1; }
-        }
-        if typ.is_dir() {
-            if stack.len() >= limits.max_depth { stats.depth_skipped += 1; continue; }
-            match fs::read_dir(&path) {
-                Ok(children) => stack.push(children),
-                Err(_) => stats.inaccessible += 1,
-            }
-        }
-    }
-    if cancel.load(Ordering::Relaxed) { return Err(ScanError::Cancelled); }
-    // Stable ordering of the discovered snapshot, irrespective of read_dir
-    // order. If a limit is hit, the subset itself may vary by enumeration.
+        let relative = path.strip_prefix(&root).expect("child of root");
+        let Some(text) = relative.to_str() else { stats.non_unicode += 1; return Ok(true); };
+        let normalized = if cfg!(windows) { text.replace('\\', "/") } else { text.to_owned() };
+        if !walk::record_candidate(stats, limits, normalized.len()) { return Ok(false); }
+        values.push(normalized);
+        Ok(true)
+    })?;
     values.sort_unstable();
     if cancel.load(Ordering::Relaxed) { return Err(ScanError::Cancelled); }
-    stats.candidates = values.len();
     Ok(Scan { root, values, stats })
 }

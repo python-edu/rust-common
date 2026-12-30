@@ -16,6 +16,7 @@ Uruchamiaj z katalogu repozytorium. Nie instalują Selio/Edutora.
 | `just lab-incremental` | kolejne zmiany wzorca |
 | `just lab-words-revisions` | zmiana bufora przy wielu źródłach |
 | `just lab-quality` | regex, wiele członów, 300 tys. ścieżek |
+| `just walk-benchmark` | skan 20 tys. plików, pierwszy wpis, zgodność z listami UTF-8 |
 | `just lab-home` | automatyczne odtworzenie realnych zapytań, fzf/fd |
 | `just lab-home-fast` | to samo bez konkurencyjnych CLI |
 

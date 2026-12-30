@@ -64,3 +64,8 @@ api-docs:
 # Prepare only local Markdown and versioned Rustdoc; no SSH or server changes.
 prepare-docs version:
     python3 scripts/portal-manual.py "{{version}}"
+
+
+# Synthetic fixed-size native stream; compare complete result sets.
+walk-benchmark:
+    cargo run --locked --release -p rust-common-filesystem --example walk_bench -- 20000

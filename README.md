@@ -36,7 +36,8 @@ just lab
 just api-docs
 ```
 
-Planowana pierwsza wersja integracyjna: **0.1.0**. Jej publikacja i
-testy w aplikacjach są osobnymi krokami (patrz stan projektu).
+Opublikowana baza integracyjna: **v0.1.0**. Przygotowywana poprawka
+**v0.1.1** uzupełnia filesystem o kompatybilny skan strumieniowy.
+Pozostałe biblioteki zachowują wersje 0.1.0. Patrz stan projektu.
 
 Nie udostępniaj raportów z rzeczywistymi ścieżkami użytkownika na serwerze.
