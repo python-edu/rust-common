@@ -26,7 +26,7 @@
 
 ## Wersja i wdrożenie
 
-- Tag `v0.1.0` opublikowano na mygit (8da96534b72a6e9cbae8de0809417a5bf62aec3e). Przygotowywany jest filesystem 0.1.1.
+- Tag `v0.1.0` opublikowano na mygit (8da96534b72a6e9cbae8de0809417a5bf62aec3e). Filesystem 0.1.1 został opublikowany.
 - Kontrakt API: [docs/API.md](docs/API.md); wersja przed 1.0, zmiany oznaczamy nowymi wersjami, aplikacje przypinają tag i Cargo.lock.
 - Oba testy kontraktu klienta zaliczone; Rustdoc wygenerowany bez błędów.
 - Uzupełniono komentarze publicznego API i dodano kontrolę braku dokumentacji. Wszystkie nowe doctesty zaliczone, Rustdoc wygenerowany bez błędów na Legionie.
@@ -43,7 +43,7 @@
 5. Kolejne zmiany rdzenia wyłącznie z mierzalną potrzebą, bez wymuszania aktualizacji obu aplikacji.
 
 
-## Zgodność migracji Selio — filesystem 0.1.1 (przed wydaniem)
+## Zgodność migracji Selio — filesystem 0.1.1 (opublikowany)
 
 - Selio potrzebuje mieszanych natywnych wpisów, linków/uszkodzonych linków, osobnych filtrów ukrytych plików/katalogów i strumieniowego skanu. API 0.1.0 nie mogło zastąpić istniejącego skanera.
 - Dodano walk i wspólne przejście dla starego i nowego API; pozostałe biblioteki i algorytmy dopasowania bez zmian.
@@ -51,3 +51,10 @@
 - Benchmark syntetyczny: czas pierwszego wpisu i pełnego przejścia; porównanie zbiorów, nie deklaracja przewagi nad istniejącym Selio.
 - Legion: 195 wykonań testów zaliczonych, Rustdoc OK, benchmark zgodności OK. Windows/macOS natywnie pozostają do sprawdzenia.
 - Po testach: tag v0.1.1 i aktualizacja dokumentacji portalu; dopiero potem podmiana skanera Selio z zachowaniem konfiguracji i dotychczasowego interfejsu. Edutor może niezależnie pozostać na v0.1.0.
+
+## Potwierdzona publikacja v0.1.1
+
+- Commit d90e07f, opublikowany na mygit.
+- Dokumentacja i API wszystkich pięciu modułów dostępne na docs.lan.
+- Selio: 51 testów podstawowych, 69 pełnych, release build OK.
+- Edutor może nadal korzystać z v0.1.0.

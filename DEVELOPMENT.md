@@ -81,3 +81,17 @@ ssh mygit 'set -eu; cd ~/docs; mv -Tn html/rust-common-api/.v0.1.0-incoming html
 - Testuj Linux, Windows oraz macOS natywnie; odnotuj datę, wersję Rust i wynik.
 - Catalog i test-lab deklarują Rust 1.91.1. Pełny workspace buduj co najmniej tym toolchainem, sprawdzając kompatybilność lockfile; najniższa wspierana wersja pozostałych bibliotek nie została niezależnie ustalona.
 - GUI laboratorium ma funkcje X11/Wayland; rdzeń nie zależy od środowiska graficznego.
+
+## Aktualizacja biblioteki w aplikacjach
+
+- Rust Common rozwijamy niezależnie od Edutora i Selio.
+- Źródłem informacji są opublikowane tagi, PROJECT_STATUS.md i docs/API.md.
+- Przed rozpoczęciem nowych prac sprawdzamy dostępne wersje:
+  git ls-remote --tags --refs --sort=-version:refname origin
+- W aplikacji sprawdzamy Cargo.toml oraz Cargo.lock.
+- Aktualizujemy bibliotekę, gdy potrzebujemy poprawki lub nowego API.
+- Wszystkie używane moduły Rust Common przypinamy do tego samego tagu.
+- Po zmianie zależności wykonujemy testy aplikacji i commitujemy Cargo.lock.
+- Nie kopiujemy implementacji wspólnych modułów do aplikacji.
+- Dokumentacja: http://docs.lan/rust-common.html
+- Osobne czaty korzystają z dokumentacji repozytoriów jako źródła prawdy.

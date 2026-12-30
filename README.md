@@ -36,7 +36,7 @@ just lab
 just api-docs
 ```
 
-Opublikowana baza integracyjna: **v0.1.0**. Przygotowywana poprawka
+Poprzednia baza integracyjna: **v0.1.0**. Opublikowana poprawka
 **v0.1.1** uzupełnia filesystem o kompatybilny skan strumieniowy.
 Pozostałe biblioteki zachowują wersje 0.1.0. Patrz stan projektu.
 
