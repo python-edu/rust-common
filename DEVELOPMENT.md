@@ -95,3 +95,19 @@ ssh mygit 'set -eu; cd ~/docs; mv -Tn html/rust-common-api/.v0.1.0-incoming html
 - Nie kopiujemy implementacji wspólnych modułów do aplikacji.
 - Dokumentacja: http://docs.lan/rust-common.html
 - Osobne czaty korzystają z dokumentacji repozytoriów jako źródła prawdy.
+
+## Dwa repozytoria
+
+- origin: mygit (repozytorium prywatne).
+- github: https://github.com/python-edu/rust-common.git
+- Aplikacje korzystają z publicznego adresu HTTPS.
+- Na oba serwery publikujemy identyczne commity i tagi.
+- Nie używamy force-push ani nie przesuwamy wydanych tagów.
+- Przed publikacją sprawdzamy historię i licencje danych.
+
+Przykład publikacji kolejnej sprawdzonej wersji:
+
+    git push --atomic origin main refs/tags/v0.1.2
+    git push --atomic github main refs/tags/v0.1.2
+
+Numer tagu należy dostosować do wydawanej wersji.

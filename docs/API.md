@@ -17,20 +17,19 @@ Search automatycznie korzysta z matching. Aplikacja nie musi go dodawać osobno.
 
 ## 2. Zależności
 
-Po opublikowaniu i zweryfikowaniu tagu `v0.1.0` na Twoim mygit, w Cargo.toml klienta:
+W Cargo.toml aplikacji użyj publicznego repozytorium i sprawdzonego tagu:
 
 ```toml
 [dependencies]
-rust-common-search = { git = "ssh://mygit/~/rust-common/rust-common.git", tag = "v0.1.0" }
-rust-common-filesystem = { git = "ssh://mygit/~/rust-common/rust-common.git", tag = "v0.1.0" }
-rust-common-words = { git = "ssh://mygit/~/rust-common/rust-common.git", tag = "v0.1.0" }
-rust-common-catalog = { git = "ssh://mygit/~/rust-common/rust-common.git", tag = "v0.1.0" }
+rust-common-search = { git = "https://github.com/python-edu/rust-common.git", tag = "v0.1.2" }
+rust-common-filesystem = { git = "https://github.com/python-edu/rust-common.git", tag = "v0.1.2" }
+rust-common-words = { git = "https://github.com/python-edu/rust-common.git", tag = "v0.1.2" }
+rust-common-catalog = { git = "https://github.com/python-edu/rust-common.git", tag = "v0.1.2" }
 ```
 
 - Dodaj tylko potrzebne pozycje. Nazwy i wersje wszystkich używanych modułów przypinaj do tego samego tagu.
-- W sieci lokalnej potrzebny jest działający alias SSH `mygit` i dostęp do repozytorium (także na Windows/macOS).
-- Sprawdź najpierw `git ls-remote ssh://mygit/~/rust-common/rust-common.git refs/tags/v0.1.0`.
-- W razie problemów Cargo z aliasem SSH ustaw `CARGO_NET_GIT_FETCH_WITH_CLI=true` (lub `[net] git-fetch-with-cli = true` w konfiguracji Cargo).
+- Publiczna zależność nie wymaga dostępu do prywatnego mygit.
+- Sprawdź najpierw `git ls-remote https://github.com/python-edu/rust-common.git refs/tags/v0.1.2`.
 - Commituj Cargo.lock w aplikacji. Nie przypinaj branch develop jako wersji produkcyjnej.
 - Zależność `path` jest przydatna tymczasowo w worktree, np. `../../rust-common/crates/search` z `~/tools/worktrees/edutor-matching`. Nie commituj jej jako zależności wydania.
 - Parser TOML jest domyślną funkcją Cargo. Możesz wyłączyć ją przez `default-features = false` dla search/filesystem i używać typów Rust.

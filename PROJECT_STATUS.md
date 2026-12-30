@@ -32,7 +32,7 @@
 - Uzupełniono komentarze publicznego API i dodano kontrolę braku dokumentacji. Wszystkie nowe doctesty zaliczone, Rustdoc wygenerowany bez błędów na Legionie.
 - Portal docs.lan: dokumentacja v0.1.0 i wszystkie pięć stron Rustdoc zostały opublikowane i sprawdzone HTTP.
 - Nie ma potwierdzonych testów najnowszej wersji na Windows ani macOS. Nie ma JNI/FFI dla Kotlin.
-- Licencja własnego kodu do jawnego ustalenia przed publikacją poza prywatną infrastrukturą. Słownik testowy ma zachowane informacje licencyjne.
+- Licencja własnego kodu: MIT. Słownik testowy ma zachowane informacje licencyjne.
 
 ## Kolejność dalszych prac
 
@@ -58,3 +58,10 @@
 - Dokumentacja i API wszystkich pięciu modułów dostępne na docs.lan.
 - Selio: 51 testów podstawowych, 69 pełnych, release build OK.
 - Edutor może nadal korzystać z v0.1.0.
+
+## Rust Common v0.1.2
+
+- Licencja MIT.
+- Publiczny adres zależności na GitHubie.
+- Dotychczasowe algorytmy, API i wersje poszczególnych modułów bez zmian.
+- Legion: 195 wykonań testów zaliczonych, Rustdoc OK.

@@ -41,3 +41,12 @@ Poprzednia baza integracyjna: **v0.1.0**. Opublikowana poprawka
 Pozostałe biblioteki zachowują wersje 0.1.0. Patrz stan projektu.
 
 Nie udostępniaj raportów z rzeczywistymi ścieżkami użytkownika na serwerze.
+
+## Publiczne repozytorium i licencja
+
+https://github.com/python-edu/rust-common
+
+Wydanie v0.1.2: licencja MIT i publiczna dystrybucja.
+Własny kod: [MIT](LICENSE).
+Dane SCOWL zachowują własne informacje licencyjne:
+test-lab/datasets/SCOWL-COPYRIGHT.txt.

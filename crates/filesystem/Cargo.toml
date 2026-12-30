@@ -1,4 +1,5 @@
 [package]
+license = "MIT"
 name = "rust-common-filesystem"
 version = "0.1.1"
 edition = "2021"
