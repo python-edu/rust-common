@@ -1,0 +1,14 @@
+[package]
+name = "rust-common-search"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Reusable candidate search and ranking"
+
+[features]
+default = ["toml"]
+toml = ["dep:toml_edit"]
+
+[dependencies]
+rust-common-matching = { path = "../matching" }
+toml_edit = { version = "=0.22.27", optional = true }

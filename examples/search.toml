@@ -1,0 +1,20 @@
+# Optional overrides. Delete the section for application defaults.
+[search]
+profile = "files"    # selector | files | directories | completion
+mode = "smart"       # smart | exact | prefix | substring | terms | fuzzy | regex | typo
+case = "adaptive"    # adaptive (soft case) | sensitive | insensitive | smart (strict uppercase)
+sort = "rank"        # rank | natural | input
+strategy = "auto"    # auto | top-k
+threads = 0          # 0 automatic, 1 serial, 2..8 maximum prepared Smart/Regex workers
+limit = 1000         # 1..10000 returned results per page
+quality = "adaptive" # adaptive (stable balanced) | broad | balanced | strict (Smart only)
+
+# Proximity ranking in Smart/Fuzzy: directories default 4, files 1.
+# path_depth_weight = 0 # 0..8, zero disables proximity preference
+# typo_max_edits = 2 # 0..2; 0 disables corrections (not exact word matching)
+# ignore_diacritics = true # Smart: prefer exact accents, accept stripped accents
+
+
+# Completion-only override (ignored by file, directory and selector profiles).
+[completion]
+case = "adaptive"   # prefer same case; show corrections without rewriting

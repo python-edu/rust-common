@@ -1,0 +1,41 @@
+# Testy i benchmarki
+
+Uruchamiaj z katalogu repozytorium. Nie instalują Selio/Edutora.
+
+| Polecenie | Co sprawdza |
+|---|---|
+| `just test` | wszystkie testy i warianty bez funkcji TOML |
+| `just build` | wydajnościowa kompilacja workspace |
+| `just api-docs` | dokumentacja typów i funkcji Rust |
+| `just prepare-docs TAG` | lokalne przygotowanie dokumentacji z czystego tagu (bez publikacji sieciowej) |
+| `just lab` | okno testów manualnych, automatyczny lokalny log |
+| `just lab-auto` | stałe dane, wszystkie kategorie i tryby |
+| `just lab-auto-large` | duże stałe zbiory |
+| `just benchmark` | różne rozmiary zbioru, do miliona |
+| `just lab-ranking` | ranking i różne limity z zachowaniem kolejności |
+| `just lab-incremental` | kolejne zmiany wzorca |
+| `just lab-words-revisions` | zmiana bufora przy wielu źródłach |
+| `just lab-quality` | regex, wiele członów, 300 tys. ścieżek |
+| `just lab-home` | automatyczne odtworzenie realnych zapytań, fzf/fd |
+| `just lab-home-fast` | to samo bez konkurencyjnych CLI |
+
+## Raport
+
+Na Linuxie:
+
+```bash
+set -o pipefail
+just test 2>&1 | tee "$HOME/Pobrane/rust-common-tests.txt"
+```
+
+Laboratorium samo zapisuje raporty do Pobrane / Windows Downloads.
+Replay używa prywatnego manifestu `rust-common-home-cases.json`.
+Nie commituj manifestu ani raportów z prawdziwymi ścieżkami.
+
+## Zasady porównania
+
+- Porównuj te same dane, wzorce, konfigurację, limit, komputer i tryb release.
+- Osobno licz: skanowanie, przygotowanie indeksu, pierwszy wynik, całkowite wyszukanie i prezentację.
+- Sprawdzaj zbiór wyników, ich kolejność, podświetlenie i niezależne liczniki ścisłych wzorców.
+- Porównania fzf/fd mierzą także uruchamianie procesów i różnią się semantyką. Nie traktuj ich jako dowodu globalnej przewagi.
+- Wynik ostatniej weryfikacji: [PROJECT_STATUS.md](PROJECT_STATUS.md).

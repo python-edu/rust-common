@@ -1,0 +1,10 @@
+[filesystem]
+# Defaults: omit technical folders. Credential-store exclusions are mandatory.
+skip_technical_dirs = true
+
+# Include individual folders otherwise excluded; [] means no exceptions.
+include_technical_dirs = []
+# Example: include_technical_dirs = ["node_modules", "target"]
+
+# Optional full replacement for the default list:
+# excluded_dir_names = [".cache", ".git", "node_modules", "__pycache__", "target", ".venv", "venv", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".tox", ".nox", ".gradle", "__pypackages__", ".ipynb_checkpoints", "site-packages", "dist-packages"]

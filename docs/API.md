@@ -1,0 +1,176 @@
+# API dla aplikacji (Rust)
+
+API = funkcje i typy, których może używać inny program.
+Nie potrzeba uruchamiać Selio, Edutora, laboratorium ani serwera.
+
+## 1. Które biblioteki wybrać?
+
+| Chcesz | Użyj | Najważniejsze API |
+|---|---|---|
+| Filtrować listy i szukać nazw | rust-common-search | Settings, Profile, Query, CandidateCorpus |
+| Skanować dysk | rust-common-filesystem | roots, home_dir, scan, scan_with_options, Limits |
+| Podpowiadać słowa | rust-common-words + search | Index, SourceKind, CandidateMeta |
+| Pokazać popularne komendy/rozszerzenia | rust-common-catalog | COMMANDS, EXTENSIONS |
+| Własny algorytm nad pojedynczym tekstem | rust-common-matching | moduły literal, smart, path_terms itd. |
+
+Search automatycznie korzysta z matching. Aplikacja nie musi go dodawać osobno.
+
+## 2. Zależności
+
+Po opublikowaniu i zweryfikowaniu tagu `v0.1.0` na Twoim mygit, w Cargo.toml klienta:
+
+```toml
+[dependencies]
+rust-common-search = { git = "ssh://mygit/~/rust-common/rust-common.git", tag = "v0.1.0" }
+rust-common-filesystem = { git = "ssh://mygit/~/rust-common/rust-common.git", tag = "v0.1.0" }
+rust-common-words = { git = "ssh://mygit/~/rust-common/rust-common.git", tag = "v0.1.0" }
+rust-common-catalog = { git = "ssh://mygit/~/rust-common/rust-common.git", tag = "v0.1.0" }
+```
+
+- Dodaj tylko potrzebne pozycje. Nazwy i wersje wszystkich używanych modułów przypinaj do tego samego tagu.
+- W sieci lokalnej potrzebny jest działający alias SSH `mygit` i dostęp do repozytorium (także na Windows/macOS).
+- Sprawdź najpierw `git ls-remote ssh://mygit/~/rust-common/rust-common.git refs/tags/v0.1.0`.
+- W razie problemów Cargo z aliasem SSH ustaw `CARGO_NET_GIT_FETCH_WITH_CLI=true` (lub `[net] git-fetch-with-cli = true` w konfiguracji Cargo).
+- Commituj Cargo.lock w aplikacji. Nie przypinaj branch develop jako wersji produkcyjnej.
+- Zależność `path` jest przydatna tymczasowo w worktree, np. `../../rust-common/crates/search` z `~/tools/worktrees/edutor-matching`. Nie commituj jej jako zależności wydania.
+- Parser TOML jest domyślną funkcją Cargo. Możesz wyłączyć ją przez `default-features = false` dla search/filesystem i używać typów Rust.
+
+## 3. Proste wyszukiwanie listy
+
+```rust
+use rust_common_search::{CandidateCorpus, Profile, Query, Settings};
+use std::sync::atomic::AtomicBool;
+
+fn main() {
+    let stop = AtomicBool::new(false);
+    let corpus = CandidateCorpus::new(vec![
+        "config.toml".into(),
+        "src/main.py".into(),
+        "docs/config.md".into(),
+    ]);
+    let settings = Settings::preset(Profile::Files);
+    let query = Query::for_size("config", settings, Some(corpus.values().len()))
+        .expect("poprawny wzorzec");
+    let (result, _stats) = corpus.search(&query, &stop).expect("wyszukiwanie");
+    println!("Wszystkie trafienia: {}", result.total_matches);
+    for hit in result.hits {
+        println!("{}: {}", hit.index, hit.value);
+        let _ranges = query.match_ranges(hit.value);
+    }
+}
+```
+
+- Selector: dowolna lista (np. aplikacje, komendy, linie tekstu).
+- Files / Directories: nazwy i ścieżki, bliskość korzenia.
+- Completion: słowa i identyfikatory, priorytet źródła i częstotliwość.
+- Mała lista: można użyć też `Query::search(["abc", "def"], &stop)`.
+- Przygotuj corpus raz; kolejne wzorce tworzą kolejne Query.
+- `total_matches` liczy wszystkie trafienia, `hits` jest ograniczone przez limit.
+- `match_ranges` zwraca przedziały bajtów UTF-8; nie indeksy znaków.
+
+## 4. Pliki lub katalogi
+
+```rust
+use rust_common_filesystem::{scan, Kind, Limits};
+use rust_common_search::{CandidateCorpus, Profile, Query, Settings};
+use std::{path::Path, sync::atomic::AtomicBool};
+
+fn find(root: &Path) {
+    let stop = AtomicBool::new(false);
+    let found = scan(root, Kind::Files, Limits::default(), &stop)
+        .expect("skan korzenia");
+    let corpus = CandidateCorpus::new(found.values);
+    let query = Query::for_size(".py", Settings::preset(Profile::Files),
+        Some(corpus.values().len())).expect("wzorzec");
+    let (result, _) = corpus.search(&query, &stop).expect("wyszukanie");
+    for hit in result.hits {
+        println!("{}", found.root.join(hit.value).display());
+    }
+    // found.stats opisuje ograniczenia skanowania.
+}
+```
+
+Dla katalogów zmień Kind na Directories i profil na Directories.
+Nie otwieraj elementu na podstawie samego tekstu zapytania; powiąż trafienie z właściwym korzeniem i danymi hosta, sprawdź przed wykonaniem akcji.
+Skanowanie nie jest obserwatorem zmian; odświeżanie organizuje aplikacja.
+
+## 5. Uzupełnianie słów (bez LSP)
+
+```rust
+use rust_common_words::{Index, SourceKind};
+use rust_common_search::{CandidateCorpus, CandidateMeta, Profile, Query, Settings};
+use std::sync::atomic::AtomicBool;
+
+fn main() {
+    let stop = AtomicBool::new(false);
+    let mut index = Index::default();
+    index.replace("main.py", 1, SourceKind::CurrentBuffer, "def get_value(): pass");
+    index.replace("helpers.py", 1, SourceKind::Project, "get_value get_config");
+    let (values, meta): (Vec<_>, Vec<_>) = index.words()
+        .map(|(value, m)| (value.to_owned(), CandidateMeta {
+            priority: m.priority, frequency: m.frequency,
+        }))
+        .unzip();
+    let corpus = CandidateCorpus::new_with_metadata(values, meta, &stop)
+        .expect("przygotowanie słów");
+    let q = Query::new("get", Settings::preset(Profile::Completion))
+        .expect("wzorzec");
+    let (result, _) = corpus.search(&q, &stop).expect("podpowiedzi");
+    for hit in result.hits { println!("{}", hit.value); }
+}
+```
+
+- `replace(id, revision, kind, text)` aktualizuje tylko dane danego źródła; odrzuca tę samą lub starszą rewizję aktualnie zarejestrowanego ID.
+- Ten sam ID dla bufora i jego pliku, nowa rewizja dla nowszej treści. Po zamknięciu bufora przywróć wersję dyskową z nowszą rewizją albo usuń źródło.
+- `remove(id)` usuwa źródło; host musi nadal odrzucać spóźnione aktualizacje (po usunięciu biblioteka nie zachowuje tombstone).
+- `words()` pożycza scalony indeks, `snapshot()` daje własność danych.
+- Przy zmianie źródeł odśwież CandidateCorpus; metadane muszą mieć identyczną liczbę i kolejność jak wartości.
+- Host odpowiada za odczyt wyłącznie właściwych tekstów z projektu, limity, anulowanie, pozycję kursora, zastąpienie zakresu i undo.
+- Przed zmianą domyślnego trybu Edutora porównaj dotychczasowe podpowiedzi. Nie utożsamiaj leksyki z LSP.
+
+## 6. Config, błędy, tło i strony
+
+- `Settings::from_toml(text, Settings::preset(profile))` / `ScanOptions::from_toml(text)` — parser opcjonalnego TOML. Kod hosta zachowuje poprzednie poprawne ustawienia po błędzie.
+- `Query::new` / `for_size` zwracają Result z opisem błędnego wzorca/ustawienia.
+- `CandidateCorpus::new_cancellable` i wyszukiwanie przyjmują AtomicBool; ustaw true, by przerwać. Dla każdej nowej pracy użyj nowego znacznika.
+- `search_progressive(&query, &stop, &mut callback)` — podglądy niepełnych wyników; końcowy Result jest autorytatywny. Nie modyfikuj GUI bezpośrednio z wątku roboczego.
+- `search_page_after(&query, &stop, last_index)` — kolejna strona; tylko ten sam zbiór, zapytanie i konfiguracja. None oznacza nieważny indeks/nietrafiony kandydat; pusta strona oznacza koniec. Nie używaj starego indeksu po odświeżeniu.
+- Wyniki pożyczają tekst z wejścia; do przekazania między zadaniami można zachować corpus w Arc i skopiować potrzebne indeksy/wartości. Indeks nie jest globalnym ID.
+- Anulowanie biblioteki nie zastępuje odrzucania starych rewizji hosta. Używaj wątku roboczego; UI zachowuje ID zaznaczonego elementu.
+
+## 7. Pełny katalog nazw i granica API
+
+Rustdoc jest odpowiednikiem dokumentacji pakietu Pythona. Zawiera wszystkie
+publiczne typy, pola, warianty, funkcje, metody, argumenty i typy zwracane;
+komentarze `///` opisują działanie, błędy i warunki użycia.
+`just api-docs` generuje katalog w `target/doc/`. Przykłady z dokumentacji
+są testowane przez `just test`. Brak komentarza do publicznego elementu
+jest błędem kompilacji (`deny(missing_docs)` we wszystkich pięciu bibliotekach).
+
+| Biblioteka | Zalecane API aplikacji |
+|---|---|
+| search | Profile, Mode, Case, Quality, Sort, Strategy, Settings, Query, Candidate, CandidateCorpus, CandidateMeta, Hit, Results, Cancelled |
+| filesystem | Kind, Limits, ScanOptions, Stats, Scan, ScanError, RootChoice, home_dir, roots, scan, scan_with_options, scan_project_text, project_text_name |
+| words | Index, SourceKind, Word, WordMeta, tokens |
+| catalog | Command, Extension, COMMANDS, EXTENSIONS |
+| matching | Niskopoziomowo: literal, contiguous, path_terms, smart, regex_query, typo, accent; typowy klient korzysta z search |
+
+ConfigError w search/filesystem jest dostępny z włączonym Cargo feature toml.
+Plan, SearchReuse, resolved_quality, typo_edit_budget i surowe oceny służą
+diagnostyce: można je wyświetlać, ale nie kodować progów wykonania na ich podstawie.
+
+Wewnętrzne połączenia między skrzynkami, np. hybrid::FirstPass, Deferred,
+Cache, signature_terms, dot_keys, leaf_constraints, fold_for_search, są
+publiczne technicznie, ponieważ search jest osobną biblioteką. Nie są
+zalecanym API aplikacji i zostały tak oznaczone w Rustdoc.
+Nie ograniczamy widoczności na siłę: złamałoby to współpracę bibliotek.
+
+## 8. Kontrakt wersji
+
+- 0.1.x: poprawki bez świadomego łamania opisanych wyżej punktów wejścia; zmianę powodującą inną politykę trafności opisz i testuj.
+- 0.2.0 i kolejne wersje przed 1.0: dopuszczalne nowe kontrakty lub świadomie opisane zmiany API.
+- API pomocnicze matching i wewnętrzne strategie/cache nie są gwarantowanym kontraktem integracji. Normalny klient używa search.
+- Pełna lista typów/funkcji: `just api-docs` → `target/doc/rust_common_search/index.html` i odpowiednie katalogi pozostałych modułów. Do publikacji tagu służy lokalne `just prepare-docs TAG`, potem obowiązuje dotychczasowe SCP i generate-docs.
+- Inne języki (np. Kotlin/Python) wymagają osobnego adaptera lub bindings. Nie ma obecnie API HTTP, C ABI ani JNI.
+
+Zobacz [tutorial użytkownika](SEARCH-TUTORIAL.md) i [konfigurację](CONFIGURATION.md).

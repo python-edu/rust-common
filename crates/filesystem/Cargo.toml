@@ -1,0 +1,13 @@
+[package]
+name = "rust-common-filesystem"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Portable bounded filesystem candidate discovery"
+
+[features]
+default = ["toml"]
+toml = ["dep:toml_edit"]
+
+[dependencies]
+toml_edit = { version = "=0.22.27", optional = true }

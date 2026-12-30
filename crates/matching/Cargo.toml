@@ -1,0 +1,11 @@
+[package]
+name = "rust-common-matching"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Reusable text matching and natural ordering policies"
+
+[dependencies]
+unicode-segmentation = "=1.14.0"
+regex = "1"
+unicode-normalization = "0.1"

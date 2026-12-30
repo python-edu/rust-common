@@ -1,0 +1,7 @@
+/target/
+# Private test input and reports (normally stored outside the repository).
+/rust-common-home-cases.json
+/search-session-*.jsonl
+/search-home-replay-*.jsonl
+/search-test-report-*.json
+/rust-common-*-tests.txt

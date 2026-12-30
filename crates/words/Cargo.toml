@@ -1,0 +1,6 @@
+[package]
+name = "rust-common-words"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Reusable lexical word collection for completion"

@@ -1,0 +1,4 @@
+[workspace]
+members = ["crates/matching", "crates/search", "crates/filesystem", "crates/words", "crates/catalog", "test-lab"]
+default-members = ["crates/matching", "crates/search", "crates/filesystem", "crates/words", "crates/catalog"]
+resolver = "2"
