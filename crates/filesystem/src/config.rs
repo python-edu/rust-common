@@ -1,5 +1,5 @@
 //! Parse only the independent filesystem section; no configuration file I/O.
-use crate::ScanOptions;
+use crate::{FilesystemSettings, ScanOptions};
 use std::fmt;
 use toml_edit::{DocumentMut,Item};
 
@@ -22,21 +22,33 @@ fn names(item:&Item,key:&str)->Result<Vec<String>,ConfigError>{
 impl ScanOptions{
     /// Czyta text jako TOML bez otwierania pliku; `[filesystem]` nadpisuje domyślne ScanOptions, inne sekcje są ignorowane. Zwraca opcje lub ConfigError dla niedozwolonych kluczy/wartości.
     pub fn from_toml(text:&str)->Result<Self,ConfigError>{
+        Ok(parse(text, false)?.filters)
+    }
+}
+impl FilesystemSettings {
+    /// Czyta sekcję `[filesystem]`, w tym opcjonalne respect_gitignore (bool).
+    /// Bez tego klucza zachowuje dotychczasową politykę skanowania.
+    /// Zwraca ConfigError dla nieznanych kluczy lub niepoprawnych wartości.
+    pub fn from_toml(text: &str) -> Result<Self, ConfigError> {
+        parse(text, true)
+    }
+}
+fn parse(text: &str, allow_gitignore: bool) -> Result<FilesystemSettings, ConfigError> {
         let document=text.parse::<DocumentMut>().map_err(|e|{
             let where_=e.span().map(|r|format!(" at byte {}",r.start)).unwrap_or_default();
             ConfigError(format!("Invalid TOML{where_}"))
         })?;
-        let mut options=Self::default();
-        let Some(section)=document.get("filesystem") else{return Ok(options);};
+        let mut settings=FilesystemSettings::default();
+        let Some(section)=document.get("filesystem") else{return Ok(settings);};
         let table=section.as_table().ok_or_else(||ConfigError("filesystem: expected [filesystem] table".into()))?;
         for (key,item) in table.iter(){
             match key{
-                "skip_technical_dirs"=>options.skip_technical_dirs=item.as_bool().ok_or_else(||ConfigError("filesystem.skip_technical_dirs: expected a boolean".into()))?,
-                "excluded_dir_names"=>options.excluded_dir_names=names(item,key)?,
-                "include_technical_dirs"=>options.include_technical_dirs=names(item,key)?,
+                "skip_technical_dirs"=>settings.filters.skip_technical_dirs=item.as_bool().ok_or_else(||ConfigError("filesystem.skip_technical_dirs: expected a boolean".into()))?,
+                "excluded_dir_names"=>settings.filters.excluded_dir_names=names(item,key)?,
+                "include_technical_dirs"=>settings.filters.include_technical_dirs=names(item,key)?,
+                "respect_gitignore" if allow_gitignore => settings.respect_gitignore = item.as_bool().ok_or_else(||ConfigError("filesystem.respect_gitignore: expected a boolean".into()))?,
                 _=>return Err(ConfigError(format!("filesystem.{key}: unknown setting"))),
             }
         }
-        Ok(options)
-    }
+        Ok(settings)
 }

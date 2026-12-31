@@ -79,3 +79,13 @@ Dotychczasowe szczegółowe ustalenia: [archiwum](docs/history/2026-12-30/REQUIR
 - W repozytorium: źródła, dokumentacja, przykłady, lockfile, testy i licencje danych. Bez raportów prywatnych i plików wynikowych.
 - Każda publiczna nazwa w bibliotekach ma komentarz Rustdoc: działanie, argumenty, wynik, istotne błędy i ograniczenia. Brak dokumentacji blokuje kompilację. API aplikacji odróżnione od wewnętrznych połączeń między bibliotekami.
 - Dokumentacja użytkownika krótka, po polsku, wspólna dla klientów. Publikowana na docs.lan zgodnie z mechanizmem istniejącego portalu.
+
+## 8. Reguły .gitignore (filesystem 0.1.2)
+
+- Opcjonalna polityka od wybranego korzenia projektu: .gitignore w korzeniu i odwiedzanych podkatalogach. Używać biblioteki Rust ignore do składni Git; bez własnego parsera globów.
+- Najbliższy pasujący plik reguł ma pierwszeństwo, ostatni pasujący wzorzec w pliku wygrywa; pominięty katalog nie jest otwierany.
+- Negacje nie znoszą zabezpieczeń, wykluczeń technicznych, filtrów ukrytych wpisów ani polityki plików tekstowych projektu.
+- Dotychczasowe API i konfiguracja zachowują działanie. Nowe API i TOML jawnie włączają respektowanie reguł.
+- Wczytywać i kompilować reguły raz na katalog podczas skanu; dziedziczyć je bez kopiowania zawartości, zachować anulowanie, limity, BFS i DFS.
+- Nie odczytywać reguł przez symlinki/reparse points, globalnej konfiguracji Git, .git/info/exclude ani indeksu Git. To filtrowanie ścieżek, nie lista plików śledzonych przez Git.
+- Testy jednostkowe, integracyjne i porównanie z git check-ignore (jeśli dostępny), osobny benchmark bez/z regułami; weryfikacja natywna Linux i Windows przed deklaracją zakończenia.

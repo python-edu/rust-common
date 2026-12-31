@@ -208,3 +208,40 @@ Nie ograniczamy widoczności na siłę: złamałoby to współpracę bibliotek.
 - Inne języki (np. Kotlin/Python) wymagają osobnego adaptera lub bindings. Nie ma obecnie API HTTP, C ABI ani JNI.
 
 Zobacz [tutorial użytkownika](SEARCH-TUTORIAL.md) i [konfigurację](CONFIGURATION.md).
+
+## 9. Opcjonalne .gitignore (filesystem 0.1.2)
+
+Nowe funkcje używają tego samego skanera; argument respect_gitignore jest bool.
+
+```rust
+use rust_common_filesystem::{
+    scan_with_gitignore, scan_project_text_with_gitignore, walk_with_gitignore,
+    Kind, Limits, ScanOptions, WalkOptions, ScanError,
+};
+use std::{path::Path, sync::atomic::AtomicBool};
+
+fn discover(root: &Path) -> Result<(), ScanError> {
+    let stop = AtomicBool::new(false);
+    let options = ScanOptions::default();
+    let files = scan_with_gitignore(root, Kind::Files, Limits::default(),
+        &options, true, &stop)?;
+    let _words_sources = scan_project_text_with_gitignore(root, Limits::default(),
+        &options, true, &stop)?;
+    let _stats = walk_with_gitignore(root, Limits::default(),
+        &WalkOptions::default(), true, &stop, |entry| {
+            println!("{:?}", entry.relative);
+            true
+        })?;
+    println!("{}", files.values.len());
+    Ok(())
+}
+```
+
+- scan_with_gitignore: względne napisy UTF-8 (pliki lub katalogi), uporządkowane jak wcześniej.
+- scan_project_text_with_gitignore: potencjalne pliki źródłowe dla indeksu słów. Aby zachować pozostałą politykę scan_project_text, przekaż ScanOptions::all(); ScanOptions::default() dodatkowo stosuje techniczne wykluczenia.
+- walk_with_gitignore: natywne wpisy (pliki, katalogi, opcjonalne linki), progresywnie; false z callback przerywa skan.
+- true: respektuje .gitignore; false: zachowanie dotychczasowe. Stare sygnatury scan, scan_with_options, scan_project_text i walk pozostają bez zmian, także struktury opcji i Stats.
+- Przy włączonej funkcji toml: FilesystemSettings::from_toml(text) zwraca filters i respect_gitignore. Stary ScanOptions::from_toml nadal odrzuca nowe/nieznane klucze.
+- Stats::excluded_dirs obejmuje także pominięcia .gitignore; Stats::filtered_files obejmuje pominięte pliki/linki. Stats::inaccessible liczy błąd reguł raz na plik. Zachowujemy poprawne reguły, jeśli możliwe, i nie zwracamy błędu całego skanu tylko z powodu uszkodzonej reguły. Klient może pokazać ostrzeżenie o niepełnej weryfikacji.
+- Zakres to wybrany korzeń i jego potomkowie (nie katalogi nadrzędne), także poza repozytorium Git. Brak globalnych wykluczeń, .git/info/exclude, śledzenia indeksu i odczytu core.ignoreCase; dopasowanie reguł rozróżnia wielkość liter. Wzorce tekstowe UTF-8, obsługiwane przez ignore. Nieśledzony i śledzony plik są filtrowane tak samo.
+- Reguły obowiązują w danym skanie od chwili odczytu; kolejne skanowanie uwzględnia zmiany. Kopiowanie/odczyt kandydatów i obsługa błędów należą do aplikacji. Anulowanie sprawdzane między wpisami i liniami reguł; operacje systemowe i pojedyncza kompilacja matchera nie są przerywalne wewnętrznie.

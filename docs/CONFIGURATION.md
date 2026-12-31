@@ -45,3 +45,19 @@ include_technical_dirs = ["node_modules"]
 Używają tych samych nazw parametrów bibliotecznych, ale mogą mieć osobne
 ustawienia dla list, plików i słów. Host wydziela właściwy fragment TOML i
 przekazuje tekst parserowi. Nie ma wspólnego obowiązkowego pliku globalnego.
+
+## .gitignore w projektach
+
+Nowi klienci mogą użyć FilesystemSettings::from_toml (funkcja toml):
+
+```toml
+[filesystem]
+respect_gitignore = true
+skip_technical_dirs = true
+include_technical_dirs = []
+```
+
+- Brak respect_gitignore lub false zachowuje wcześniejszą politykę.
+- Aplikacja przekazuje filters i respect_gitignore do nowych funkcji skanowania.
+- Nie używaj starego ScanOptions::from_toml dla tej nowej opcji.
+- Przykład: [filesystem-gitignore.toml](../examples/filesystem-gitignore.toml).

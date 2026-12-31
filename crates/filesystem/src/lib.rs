@@ -1,5 +1,6 @@
 //! Odkrywa nazwy i metadane plików oraz katalogów w wybranym korzeniu.
-//! Nie czyta zawartości plików i nie zależy od interfejsu lub wyszukiwarki.
+//! Nie czyta zawartości kandydatów (opcjonalnie czyta pliki reguł .gitignore)
+//! i nie zależy od interfejsu lub wyszukiwarki.
 //! scan zwraca względne ścieżki UTF-8 z separatorem /; walk przekazuje
 //! natywne PathBuf, typy wpisów i wyniki stopniowo.
 //! Skanowanie może mieć ograniczenia i pominięcia opisane w [Stats].
@@ -17,8 +18,9 @@
 #![deny(missing_docs)]
 
 use std::{collections::HashSet, fs, io, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering}};
+mod ignore_rules;
 mod walk;
-pub use walk::{walk, Entry, EntryKind, WalkOptions};
+pub use walk::{walk, walk_with_gitignore, Entry, EntryKind, WalkOptions};
 
 /// Rodzaj elementów zwracanych przez skaner.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -91,6 +93,16 @@ impl ScanOptions {
             !self.include_technical_dirs.iter().any(|item|same_name(item,name)))
     }
 }
+/// Ustawienia dla nowych klientów, bez zmiany struktury ScanOptions.
+/// Domyślnie zachowują politykę dotychczasowych skanów (bez .gitignore).
+#[derive(Clone, Debug, Default)]
+pub struct FilesystemSettings {
+    /// Dotychczasowe opcjonalne wykluczenia katalogów.
+    pub filters: ScanOptions,
+    /// Respektuj .gitignore w korzeniu skanu i odwiedzanych podkatalogach.
+    pub respect_gitignore: bool,
+}
+
 #[cfg(feature="toml")]
 mod config;
 #[cfg(feature="toml")]
@@ -105,7 +117,7 @@ pub struct Stats {
     pub candidates: usize,
     /// Suma bajtów zapisanych ścieżek.
     pub candidate_bytes: usize,
-    /// Liczba niedostępnych wpisów lub błędów dostępu w skanie.
+    /// Liczba niedostępnych wpisów lub błędów dostępu, w tym błędnych/niedostępnych plików .gitignore (raz na plik).
     pub inaccessible: usize,
     /// Liczba napotkanych symlinków/reparse points: scan je pomija, walk może je zwrócić.
     pub symlinks: usize,
@@ -113,7 +125,7 @@ pub struct Stats {
     pub excluded_dirs: usize,
     /// Podzbiór excluded_dirs: pominięcia techniczne.
     pub optional_excluded_dirs: usize,
-    /// Liczba plików odrzuconych przez filtr projektu.
+    /// Liczba plików/linków pominiętych przez filtr projektu lub .gitignore.
     pub filtered_files: usize,
     /// Liczba pominiętych granic montowania.
     pub mount_boundaries: usize,
@@ -266,7 +278,19 @@ pub fn scan(root: &Path, kind: Kind, limits: Limits, cancel: &AtomicBool) -> Res
 
 /// Jak scan, ale z jawnymi ScanOptions. Nie wyłącza obowiązkowych zabezpieczeń. Zwraca Scan lub ScanError.
 pub fn scan_with_options(root:&Path,kind:Kind,limits:Limits,options:&ScanOptions,cancel:&AtomicBool)->Result<Scan,ScanError>{
-    scan_inner(root,kind,limits,cancel,false,options)
+    scan_with_gitignore(root, kind, limits, options, false, cancel)
+}
+
+/// Jak [scan_with_options], z możliwością włączenia respektowania .gitignore.
+/// Wzorce są stosowane od wybranego korzenia, z pierwszeństwem najbliższego
+/// pliku reguł. Nie analizuje indeksu Git ani globalnych wykluczeń.
+/// Negacje nie przywracają pominiętych katalogów ani wpisów odrzuconych
+/// przez inne filtry. Błędy reguł są liczone w Stats::inaccessible.
+pub fn scan_with_gitignore(root: &Path, kind: Kind, limits: Limits,
+    options: &ScanOptions, respect_gitignore: bool, cancel: &AtomicBool)
+    -> Result<Scan, ScanError>
+{
+    scan_inner(root, kind, limits, cancel, false, options, respect_gitignore)
 }
 
 /// Odkrywa nazwy plików potencjalnie tekstowych w jawnie wybranym
@@ -274,7 +298,18 @@ pub fn scan_with_options(root:&Path,kind:Kind,limits:Limits,options:&ScanOptions
 /// Nie odczytuje treści ani nie sprawdza, czy plik jest naprawdę tekstowy.
 /// Limity i anulowanie działają jak w scan; treść bezpiecznie odczytuje host.
 pub fn scan_project_text(root:&Path,limits:Limits,cancel:&AtomicBool)->Result<Scan,ScanError>{
-    scan_inner(root,Kind::Files,limits,cancel,true,&ScanOptions::all())
+    scan_project_text_with_gitignore(root, limits, &ScanOptions::all(), false, cancel)
+}
+
+/// Jak [scan_project_text], z jawnymi dodatkowymi filtrami katalogów i .gitignore.
+/// Nie czyta treści kandydatów; czyta wyłącznie pliki reguł, jeśli włączone.
+/// Aby zachować pozostałą politykę scan_project_text, użyj ScanOptions::all().
+/// Wykluczenia wrażliwych nazw i katalogów projektu pozostają obowiązkowe.
+pub fn scan_project_text_with_gitignore(root: &Path, limits: Limits,
+    options: &ScanOptions, respect_gitignore: bool, cancel: &AtomicBool)
+    -> Result<Scan, ScanError>
+{
+    scan_inner(root, Kind::Files, limits, cancel, true, options, respect_gitignore)
 }
 
 fn project_excluded(path:&Path)->bool{
@@ -292,11 +327,11 @@ pub fn project_text_name(path:&Path)->bool{
         "rs"|"py"|"pyi"|"c"|"h"|"cpp"|"hpp"|"java"|"kt"|"js"|"jsx"|"ts"|"tsx"|"go"|"rb"|"lua"|"sh"|"ps1"|"html"|"css"|"md"|"rst"|"txt"|"sql"|"xml"|"tex"))
 }
 
-fn scan_inner(root:&Path,kind:Kind,limits:Limits,cancel:&AtomicBool,project:bool,options:&ScanOptions)->Result<Scan,ScanError>{
+fn scan_inner(root:&Path,kind:Kind,limits:Limits,cancel:&AtomicBool,project:bool,options:&ScanOptions,respect_gitignore:bool)->Result<Scan,ScanError>{
     let root = walk::checked_root(root, project, false, cancel)?;
     let policy = walk::Policy { filters: options, hidden_files: true,
         hidden_directories: true, include_links: false, cross_mounts: false,
-        project, native: false };
+        project, native: false, respect_gitignore };
     let mut values = Vec::new();
     let stats = walk::visit_tree(&root, limits, &policy, cancel, |path, entry, stats| {
         if !matches!((kind, entry), (Kind::Files, EntryKind::File) | (Kind::Directories, EntryKind::Directory)) {

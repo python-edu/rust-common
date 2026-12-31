@@ -156,3 +156,24 @@ lub `.html$` wymaga natomiast końcówki nazwy. Jawny regex
 Smart ostrożnie podchodzi do dwóch literówek w słowie, żeby nie
 zalewać wyników przypadkowymi nazwami. Gdy potrzebujesz szerszej
 korekty, wybierz jawny tryb Typo.
+
+## Ukrywanie plików z .gitignore
+
+W aplikacji, która włączyła tę opcję, przeszukiwanie projektu pomija
+ścieżki opisane w .gitignore. Na przykład:
+
+```gitignore
+*.log
+!important.log
+generated/
+/local.txt
+```
+
+- *.log pomija pliki log; important.log będzie widoczny, o ile nie jest
+  w pominiętym katalogu ani odrzucony przez inny filtr.
+- generated/ pomija cały katalog z zawartością.
+- /local.txt dotyczy tylko katalogu zawierającego dany plik .gitignore.
+- Plik .gitignore w podkatalogu może zmienić reguły dla jego zawartości.
+- Aby zobaczyć także ignorowane pliki, wyłącz respektowanie .gitignore
+  w aplikacji (respect_gitignore = false). Inne filtry nadal obowiązują.
+- To nie jest to samo co lista plików śledzonych przez Git.

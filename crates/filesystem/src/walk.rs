@@ -1,6 +1,7 @@
 //! Natywne i tekstowe ścieżki korzystają z jednego przejścia po drzewie.
 use super::{excluded, mount_boundaries, project_excluded, project_text_name, reparse,
     Limits, ScanError, ScanOptions, Stats};
+use super::ignore_rules::Rules;
 use std::{collections::VecDeque, fs, io, path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering}};
 
@@ -62,12 +63,29 @@ pub fn walk(
     limits: Limits,
     options: &WalkOptions,
     cancel: &AtomicBool,
+    emit: impl FnMut(Entry) -> bool,
+) -> Result<Stats, ScanError> {
+    walk_with_gitignore(root, limits, options, false, cancel, emit)
+}
+
+/// Jak [walk], z opcjonalnym respektowaniem .gitignore.
+/// Odczytuje reguły raz na odwiedzany katalog; zachowuje płytkie wyniki,
+/// anulowanie, natywne ścieżki, filtry i niezależną widoczność ukrytych
+/// wpisów. Nie śledzi symlinków plików reguł ani nie czyta indeksu Git.
+/// Błąd odczytu lub kompilacji reguł udostępnia Stats::inaccessible;
+/// poprawne reguły oraz pozostałe filtry nadal obowiązują.
+pub fn walk_with_gitignore(
+    root: &Path,
+    limits: Limits,
+    options: &WalkOptions,
+    respect_gitignore: bool,
+    cancel: &AtomicBool,
     mut emit: impl FnMut(Entry) -> bool,
 ) -> Result<Stats, ScanError> {
     let root = checked_root(root, false, true, cancel)?;
     let policy = Policy { filters: &options.filters, hidden_files: options.hidden_files,
         hidden_directories: options.hidden_directories, include_links: options.include_links,
-        cross_mounts: options.cross_mounts, project: false, native: true };
+        cross_mounts: options.cross_mounts, project: false, native: true, respect_gitignore };
     visit_tree(&root, limits, &policy, cancel, |path, kind, stats| {
         let relative = path.strip_prefix(&root).expect("child of root");
         let bytes = relative.as_os_str().len();
@@ -145,6 +163,7 @@ pub(super) struct Policy<'a> {
     pub project: bool,
     /// Native walk is breadth-first; text scan retains bounded-depth DFS.
     pub native: bool,
+    pub respect_gitignore: bool,
 }
 
 // The only recursive discovery implementation. The buffered text adapter and
@@ -157,22 +176,27 @@ pub(super) fn visit_tree(
     cancel: &AtomicBool,
     mut visit: impl FnMut(&Path, EntryKind, &mut Stats) -> Result<bool, ScanError>,
 ) -> Result<Stats, ScanError> {
-    let mut stack = vec![(fs::read_dir(root).map_err(ScanError::Io)?, 1usize)];
-    let mut pending = VecDeque::<(PathBuf, usize)>::new();
-    let mounts = if policy.cross_mounts { Default::default() } else { mount_boundaries() };
+    let children = fs::read_dir(root).map_err(ScanError::Io)?;
     let mut stats = Stats::default();
+    let initial = Rules::default().in_directory(root, policy.respect_gitignore, cancel, &mut stats)?;
+    let mut stack = vec![(children, 1usize, initial)];
+    let mut pending = VecDeque::<(PathBuf, usize, Rules)>::new();
+    let mounts = if policy.cross_mounts { Default::default() } else { mount_boundaries() };
     loop {
         if cancel.load(Ordering::Relaxed) { return Err(ScanError::Cancelled); }
         if stack.is_empty() {
-            let Some((dir, depth)) = pending.pop_front() else { break; };
-            match fs::read_dir(dir) {
-                Ok(children) => stack.push((children, depth)),
+            let Some((dir, depth, parent_rules)) = pending.pop_front() else { break; };
+            match fs::read_dir(&dir) {
+                Ok(children) => {
+                    let rules = parent_rules.in_directory(&dir, policy.respect_gitignore, cancel, &mut stats)?;
+                    stack.push((children, depth, rules));
+                }
                 Err(_) => stats.inaccessible += 1,
             }
             continue;
         }
         let (next, depth) = {
-            let (entries, depth) = stack.last_mut().expect("nonempty stack");
+            let (entries, depth, _) = stack.last_mut().expect("nonempty stack");
             (entries.next(), *depth)
         };
         let Some(next) = next else { stack.pop(); continue; };
@@ -187,9 +211,11 @@ pub(super) fn visit_tree(
                 Err(_) => { stats.inaccessible += 1; continue; }
             }
         };
+        let rules = &stack.last().expect("nonempty stack").2;
         if link {
             stats.symlinks += 1;
             if !policy.include_links || (!policy.hidden_files && hidden(&entry)) { continue; }
+            if rules.ignores(&path, false) { stats.filtered_files += 1; continue; }
             let kind = match fs::metadata(&path) {
                 Err(e) if e.kind() == io::ErrorKind::NotFound => EntryKind::BrokenLink,
                 _ => EntryKind::Link,
@@ -212,19 +238,24 @@ pub(super) fn visit_tree(
                 continue;
             }
             if !policy.hidden_directories && hidden(&entry) { continue; }
+            if rules.ignores(&path, true) { stats.excluded_dirs += 1; continue; }
             if !visit(&path, EntryKind::Directory, &mut stats)? { break; }
             if depth >= limits.max_depth { stats.depth_skipped += 1; continue; }
             if policy.native {
-                pending.push_back((path, depth + 1));
+                pending.push_back((path, depth + 1, rules.clone()));
             } else {
                 match fs::read_dir(&path) {
-                    Ok(children) => stack.push((children, depth + 1)),
+                    Ok(children) => {
+                        let child_rules = rules.in_directory(&path, policy.respect_gitignore, cancel, &mut stats)?;
+                        stack.push((children, depth + 1, child_rules));
+                    }
                     Err(_) => stats.inaccessible += 1,
                 }
             }
         } else if typ.is_file() {
             if !policy.hidden_files && hidden(&entry) { continue; }
             if policy.project && !project_text_name(&path) { stats.filtered_files += 1; continue; }
+            if rules.ignores(&path, false) { stats.filtered_files += 1; continue; }
             if !visit(&path, EntryKind::File, &mut stats)? { break; }
         }
     }

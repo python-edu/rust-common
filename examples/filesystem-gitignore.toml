@@ -1,0 +1,5 @@
+# Use FilesystemSettings::from_toml, then pass the settings to the new API.
+[filesystem]
+respect_gitignore = true
+skip_technical_dirs = true
+include_technical_dirs = []

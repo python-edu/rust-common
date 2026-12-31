@@ -69,3 +69,7 @@ prepare-docs version:
 # Synthetic fixed-size native stream; compare complete result sets.
 walk-benchmark:
     cargo run --locked --release -p rust-common-filesystem --example walk_bench -- 20000
+
+# Measure .gitignore overhead and pruning using only fixed synthetic paths.
+gitignore-benchmark:
+    cargo run --locked --release -p rust-common-filesystem --example gitignore_bench -- 200

@@ -20,3 +20,18 @@ fn invalid_options_rejected(){
         assert!(ScanOptions::from_toml(input).is_err(),"{input}");
     }
 }
+
+#[test]
+fn gitignore_settings_and_legacy_parser() {
+    use rust_common_filesystem::FilesystemSettings;
+    assert!(!FilesystemSettings::from_toml("").unwrap().respect_gitignore);
+    let text = "[filesystem]\nrespect_gitignore=true\nskip_technical_dirs=false\ninclude_technical_dirs=['target']";
+    let config = FilesystemSettings::from_toml(text).unwrap();
+    assert!(config.respect_gitignore);
+    assert!(!config.filters.skip_technical_dirs);
+    assert_eq!(config.filters.include_technical_dirs, ["target"]);
+    assert!(!FilesystemSettings::from_toml("[filesystem]\nrespect_gitignore=false").unwrap().respect_gitignore);
+    assert!(FilesystemSettings::from_toml("[filesystem]\nrespect_gitignore='yes'").is_err());
+    assert!(FilesystemSettings::from_toml("[filesystem]\nunknown=true").is_err());
+    assert!(ScanOptions::from_toml(text).is_err()); // old API never silently ignores the new switch
+}

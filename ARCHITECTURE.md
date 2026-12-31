@@ -48,3 +48,14 @@ test-lab ── biblioteki (nie odwrotnie)
 - Linki mogą być zwracane, nigdy nie są rekurencyjnie przeszukiwane. Niezależne przełączniki ukrytych plików i katalogów, również Windows, oraz istniejące filtry techniczne.
 - Domyślne limity i granice montowań pozostają. Jawny klient może zachować wcześniejszą politykę skanowania wybranego korzenia, a zgłaszane limity nie mogą być ignorowane. Chronione magazyny oraz systemowe katalogi native walk pozostają niedostępne.
 - Anulowanie przez AtomicBool lub false z callbacku; odbiorca kontroluje backpressure i ważność wyników.
+
+## Reguły ignorowania projektu
+
+Wspólne przejście filesystem pozostaje odpowiedzialne za BFS/DFS, typy
+wpisów, obowiązkowe filtry, limity i anulowanie. Moduł ignore_rules używa
+ignore::gitignore::GitignoreBuilder, nie wykonuje dodatkowego skanu i nie
+uruchamia Git. Każdy odwiedzany katalog sprawdza własny .gitignore tylko
+przy wejściu. Poziomy z regułami są współdzielone przez Rc między ramkami
+DFS lub kolejką BFS; katalogi bez reguł dziedziczą ten sam łańcuch.
+Najbliższy pasujący poziom wygrywa, a wynik Ignore dla katalogu zatrzymuje
+całe poddrzewo. Po wyłączeniu funkcji nie ma I/O dotyczącego .gitignore.

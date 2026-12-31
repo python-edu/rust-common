@@ -2,6 +2,13 @@
 
 **Etap:** baza biblioteczna po Linuxowych testach regresji. Gotowa do rozpoczęcia integracji, nie gotowy produkt na wszystkich platformach.
 
+## Przygotowywane filesystem 0.1.2 / tag v0.1.3
+
+- Opcjonalne .gitignore: wspólne przejście, matcher ignore, dziedziczone reguły.
+- Nowe funkcje walk_with_gitignore, scan_with_gitignore, scan_project_text_with_gitignore; FilesystemSettings dla TOML. Stare interfejsy bez zmian.
+- Testy i benchmark przygotowano. Wyniki natywne Linux/Windows i Rustdoc oczekują potwierdzenia przed wydaniem.
+- Edutor i Selio nie są modyfikowane w tej zmianie.
+
 ## Moduły
 
 | Moduł | Zrealizowane | Pozostało |

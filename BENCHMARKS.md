@@ -40,3 +40,14 @@ Nie commituj manifestu ani raportów z prawdziwymi ścieżkami.
 - Sprawdzaj zbiór wyników, ich kolejność, podświetlenie i niezależne liczniki ścisłych wzorców.
 - Porównania fzf/fd mierzą także uruchamianie procesów i różnią się semantyką. Nie traktuj ich jako dowodu globalnej przewagi.
 - Wynik ostatniej weryfikacji: [PROJECT_STATUS.md](PROJECT_STATUS.md).
+
+## Koszt .gitignore
+
+`just gitignore-benchmark` tworzy 20 000 syntetycznych plików w 200 katalogach.
+Pięć powtórzeń, kolejność włączenia/wyłączenia naprzemienna, trzy scenariusze:
+brak reguł, reguły bez trafień, reguły pomijające pliki i poddrzewa.
+Log zawiera czas pierwszego wpisu, czas całkowity, visited, liczby wyników
+i kontrolę oczekiwanych zbiorów (rodzaj/nazwa/liczba). Porównuj mediany,
+nie pojedyncze polecenia. Nie narzucamy niestabilnego czasowego progu
+testowi automatycznemu. Porównanie całych list i wyrocznia Git są w testach
+integracyjnych. Uruchom benchmark na Linuxie i Windows.

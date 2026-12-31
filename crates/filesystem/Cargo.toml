@@ -1,7 +1,7 @@
 [package]
 license = "MIT"
 name = "rust-common-filesystem"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 publish = false
 description = "Portable bounded filesystem candidate discovery"
@@ -11,4 +11,5 @@ default = ["toml"]
 toml = ["dep:toml_edit"]
 
 [dependencies]
+ignore = "0.4"
 toml_edit = { version = "=0.22.27", optional = true }
