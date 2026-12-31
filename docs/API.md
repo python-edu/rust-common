@@ -245,3 +245,33 @@ fn discover(root: &Path) -> Result<(), ScanError> {
 - Stats::excluded_dirs obejmuje także pominięcia .gitignore; Stats::filtered_files obejmuje pominięte pliki/linki. Stats::inaccessible liczy błąd reguł raz na plik. Zachowujemy poprawne reguły, jeśli możliwe, i nie zwracamy błędu całego skanu tylko z powodu uszkodzonej reguły. Klient może pokazać ostrzeżenie o niepełnej weryfikacji.
 - Zakres to wybrany korzeń i jego potomkowie (nie katalogi nadrzędne), także poza repozytorium Git. Brak globalnych wykluczeń, .git/info/exclude, śledzenia indeksu i odczytu core.ignoreCase; dopasowanie reguł rozróżnia wielkość liter. Wzorce tekstowe UTF-8, obsługiwane przez ignore. Nieśledzony i śledzony plik są filtrowane tak samo.
 - Reguły obowiązują w danym skanie od chwili odczytu; kolejne skanowanie uwzględnia zmiany. Kopiowanie/odczyt kandydatów i obsługa błędów należą do aplikacji. Anulowanie sprawdzane między wpisami i liniami reguł; operacje systemowe i pojedyncza kompilacja matchera nie są przerywalne wewnętrznie.
+
+## 10. Źródła podpowiedzi (words 0.1.1)
+
+```rust
+use rust_common_words::{Index, SourceKind};
+
+let mut index = Index::default();
+index.replace("id-25", 1, SourceKind::Project, "print print");
+index.replace("id-9", 1, SourceKind::CurrentBuffer, "print");
+let info = index.source_info("print").unwrap();
+assert_eq!(info.best_source_id, "id-9");
+assert_eq!(info.other_sources, 1);
+assert_eq!(info.frequency, 1);
+```
+
+- `Index::source_info(word: &str) -> Option<SourceInfo<'_>>`: identyfikator
+  najlepszego źródła, jego rodzaj (`kind`), liczba wystąpień w tym źródle
+  (`frequency`) i liczba pozostałych różnych źródeł (`other_sources`).
+- Priorytet: bieżący bufor > inny bufor > projekt > słownik. Przy równym
+  priorytecie wygrywa większa częstotliwość w źródle, potem najmniejszy
+  identyfikator w leksykograficznym porządku Rust (bez locale).
+- Podaj **oryginalne słowo z wyniku**, nie wzorzec ani znormalizowane słowo.
+  Brak słowa daje None. Identyfikator jest pożyczony z indeksu.
+- Najpierw wyszukaj i ogranicz wyniki, np. do ośmiu. Dopiero wtedy pobierz
+  informacje o źródłach w tym samym stanie indeksu. Przy pracy asynchronicznej
+  host sprawdza aktualność rewizji; jeśli trzeba, kopiuje zwrócony identyfikator.
+- Bez zmian w WordMeta, words(), snapshot(), replace() i remove(), bez
+  nowych zależności lub danych w trwałym indeksie. Nie wpływa na ranking.
+- Nazwy plików, słowników, nie zapisanych buforów i sposób wyświetlania
+  należą do hosta. Ten sam ID bufora i pliku liczy się jako jedno źródło.

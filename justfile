@@ -73,3 +73,7 @@ walk-benchmark:
 # Measure .gitignore overhead and pruning using only fixed synthetic paths.
 gitignore-benchmark:
     cargo run --locked --release -p rust-common-filesystem --example gitignore_bench -- 200
+
+# Compare presenting eight final completions with and without source information.
+words-source-benchmark:
+    cargo run --locked --release -p rust-common-words --example source_info_bench

@@ -2039,7 +2039,7 @@ dependencies = [
 
 [[package]]
 name = "rust-common-words"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "rustc-hash"

@@ -53,6 +53,20 @@ pub struct Word {
     pub meta:WordMeta,
 }
 
+/// Informacja o najlepszym źródle dokładnie zapisanego słowa.
+/// Identyfikator jest pożyczony z indeksu; host sam nadaje mu nazwę do wyświetlenia.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SourceInfo<'a> {
+    /// Oryginalny identyfikator przekazany do Index::replace.
+    pub best_source_id: &'a str,
+    /// Rodzaj najlepszego źródła.
+    pub kind: SourceKind,
+    /// Liczba wystąpień słowa w najlepszym źródle (nie we wszystkich).
+    pub frequency: u32,
+    /// Liczba innych różnych źródeł zawierających słowo, ograniczona do u32::MAX.
+    pub other_sources: u32,
+}
+
 struct Source { revision:u64, kind:SourceKind, counts:HashMap<String,u32> }
 #[derive(Default)]
 struct Aggregate { frequency:u64, by_priority:[u64;4] }
@@ -135,6 +149,54 @@ impl Index {
     pub fn words(&self)->impl Iterator<Item=(&str,WordMeta)> {
         self.merged.iter().map(|(value,aggregate)|(value.as_str(),aggregate.meta()))
     }
+    /// Zwraca najlepsze źródło dokładnej pisowni słowa lub None, gdy go nie ma.
+    /// Kolejność: najmniejszy priorytet, największa liczba wystąpień w źródle,
+    /// następnie leksykograficznie najmniejszy ID (porządek Rust str, bez locale).
+    /// Nie normalizuje pisowni, nie wykonuje I/O ani alokacji; sprawdza istniejące
+    /// mapy źródeł, najwyżej raz na źródło. Wywołuj tylko dla końcowych wyników,
+    /// z tego samego stanu indeksu, nie dla każdego kandydata.
+    ///
+    /// ```
+    /// use rust_common_words::{Index, SourceKind};
+    /// let mut index = Index::default();
+    /// index.replace("main.py", 1, SourceKind::CurrentBuffer, "print");
+    /// index.replace("util.py", 1, SourceKind::Project, "print print");
+    /// let info = index.source_info("print").unwrap();
+    /// assert_eq!(info.best_source_id, "main.py");
+    /// assert_eq!(info.frequency, 1);
+    /// assert_eq!(info.other_sources, 1);
+    /// assert!(index.source_info("Print").is_none());
+    /// ```
+    pub fn source_info(&self, word: &str) -> Option<SourceInfo<'_>> {
+        let aggregate = self.merged.get(word)?;
+        let priority = aggregate.by_priority.iter().position(|&n| n > 0)?;
+        let mut remaining = aggregate.by_priority[priority];
+        let mut best: Option<(&str, SourceKind, u32)> = None;
+        for (id, source) in &self.sources {
+            if usize::from(source.kind.priority()) != priority {
+                continue;
+            }
+            let Some(&frequency) = source.counts.get(word) else {
+                continue;
+            };
+            let id = id.as_str();
+            if best.map_or(true, |(best_id, _, best_frequency)| {
+                frequency > best_frequency || (frequency == best_frequency && id < best_id)
+            }) {
+                best = Some((id, source.kind, frequency));
+            }
+            remaining -= 1;
+            if remaining == 0 {
+                break;
+            }
+        }
+        let other_sources = aggregate.by_priority.iter().sum::<u64>()
+            .saturating_sub(1).min(u64::from(u32::MAX)) as u32;
+        best.map(|(best_source_id, kind, frequency)| SourceInfo {
+            best_source_id, kind, frequency, other_sources,
+        })
+    }
+
     /// Zwraca wektor Word z własnymi napisami i metadanymi, np. do przekazania innemu zadaniu.
     pub fn snapshot(&self)->Vec<Word> {
         self.words().map(|(value,meta)|Word{value:value.to_owned(),meta}).collect()

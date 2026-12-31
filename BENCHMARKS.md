@@ -63,3 +63,16 @@ Mediany pięciu pomiarów, 20 000 plików, bez/z .gitignore:
 | Wykluczenia | 10.137 / 13.333 | 480.318 / 427.782 |
 
 Wszystkie kontrole wyników poprawne.
+
+## Koszt informacji o źródłach słów (words 0.1.1)
+
+`just words-source-benchmark`: 4, 100, 1000 i 10 000 źródeł,
+100 różnych symboli na źródło oraz słowa wspólne, rzadkie i z różnych priorytetów.
+Osiem już wybranych wyników, pięć naprzemiennych serii po 100 powtórzeń.
+Porównanie odczytu dotychczasowych metadanych z odczytem metadanych
+i wywołaniem source_info dla każdego wyniku. Raport: mikrosekundy na
+całą ósemkę (mediana i maksimum z serii), osobno czas początkowej budowy
+indeksu. Wyrocznia z pełnych tekstów poza odcinkiem pomiaru.
+Nie jest to pomiar wyszukiwania, prezentacji GUI ani zużycia pamięci.
+`just lab-words-revisions` dodatkowo mierzy dotychczasowe aktualizacje
+bufora i snapshot. Wyniki natywne Linux/Windows oczekują potwierdzenia.

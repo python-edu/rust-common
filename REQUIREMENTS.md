@@ -89,3 +89,16 @@ Dotychczasowe szczegółowe ustalenia: [archiwum](docs/history/2026-12-30/REQUIR
 - Wczytywać i kompilować reguły raz na katalog podczas skanu; dziedziczyć je bez kopiowania zawartości, zachować anulowanie, limity, BFS i DFS.
 - Nie odczytywać reguł przez symlinki/reparse points, globalnej konfiguracji Git, .git/info/exclude ani indeksu Git. To filtrowanie ścieżek, nie lista plików śledzonych przez Git.
 - Testy jednostkowe, integracyjne i porównanie z git check-ignore (jeśli dostępny), osobny benchmark bez/z regułami; weryfikacja natywna Linux i Windows przed deklaracją zakończenia.
+
+## 9. Identyfikacja źródeł słów (words 0.1.1)
+
+- API przekazuje ID najlepszego źródła i liczbę pozostałych różnych źródeł.
+- Zachować priorytety; dla jednakowego priorytetu większa częstotliwość
+  w pojedynczym źródle wygrywa, przy remisie najmniejszy ID (porządek Rust).
+- Wykorzystywać istniejący indeks, bez ponownego odczytu dokumentów,
+  dodatkowej trwałej mapy słowo–źródła i zmian rankingu.
+- Enrichować wyłącznie końcowe wyniki po ograniczeniu ich liczby (np. 8).
+  Klient odwzorowuje ID na nazwę i zapewnia aktualność rewizji.
+- Zachować dotychczasowe API i brak zależności modułu od aplikacji.
+- Testy priorytetu, częstotliwości, remisu, Unicode, rewizji i usuwania.
+  Benchmark kosztu adnotacji vs dotychczasowe wyniki; Linux i Windows.

@@ -177,3 +177,15 @@ generated/
 - Aby zobaczyć także ignorowane pliki, wyłącz respektowanie .gitignore
   w aplikacji (respect_gitignore = false). Inne filtry nadal obowiązują.
 - To nie jest to samo co lista plików śledzonych przez Git.
+
+## Źródła podpowiedzi słów
+
+Jeżeli aplikacja wyświetla źródło podpowiedzi, może pokazać nazwę
+najlepszego dokumentu lub słownika oraz liczbę innych źródeł, np.
+`main.py +2` (słowo występuje także w dwóch innych źródłach).
+
+- Najpierw bieżący dokument, potem otwarte bufory, pliki projektu i słowniki.
+- W tej samej grupie wygrywa źródło z większą liczbą wystąpień słowa.
+- Przy remisie wybór jest stały. Jest to informacja o źródle podpowiedzi,
+  a nie zmiana kolejności wyników wyszukiwania.
+- Konkretna prezentacja zależy od aplikacji.

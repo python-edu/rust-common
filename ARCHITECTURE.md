@@ -59,3 +59,15 @@ przy wejściu. Poziomy z regułami są współdzielone przez Rc między ramkami
 DFS lub kolejką BFS; katalogi bez reguł dziedziczą ten sam łańcuch.
 Najbliższy pasujący poziom wygrywa, a wynik Ignore dla katalogu zatrzymuje
 całe poddrzewo. Po wyłączeniu funkcji nie ma I/O dotyczącego .gitignore.
+
+## Identyfikacja źródeł słów
+
+`Index::source_info` używa istniejącego agregatu do odczytu najlepszego
+priorytetu i liczby różnych źródeł. Przechodzi tylko raz po mapie źródeł,
+sprawdza liczniki słowa wyłącznie w źródłach najlepszego priorytetu
+i kończy po znalezieniu wszystkich takich źródeł. Brak nowych pól indeksu,
+alokacji, tokenizacji lub I/O; wynik zawiera pożyczony ID. Koszt jednego
+zapytania: wyszukanie w agregacie i w najgorszym przypadku O(S) odwiedzin
+źródeł (oczekiwany stały koszt dostępu do pojedynczej mapy HashMap).
+Dla K końcowych wyników najwyżej O(K*S) odwiedzin, bez wpływu na ranking
+czy aktualizację indeksu. Host synchronizuje wyniki z rewizją indeksu.

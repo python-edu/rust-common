@@ -72,3 +72,11 @@
 - Publiczny adres zależności na GitHubie.
 - Dotychczasowe algorytmy, API i wersje poszczególnych modułów bez zmian.
 - Legion: 195 wykonań testów zaliczonych, Rustdoc OK.
+
+## Przygotowywane wydanie words 0.1.1 / tag v0.1.4
+
+- Dodano API source_info identyfikujące najlepsze źródło słowa.
+- Ranking, dotychczasowe API i struktura indeksu bez zmian.
+- Brak nowych zależności.
+- Testy i benchmarki Linux/Windows oczekują potwierdzenia.
+- Edutor i Selio pozostają bez zmian.
