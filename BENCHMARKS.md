@@ -75,4 +75,17 @@ całą ósemkę (mediana i maksimum z serii), osobno czas początkowej budowy
 indeksu. Wyrocznia z pełnych tekstów poza odcinkiem pomiaru.
 Nie jest to pomiar wyszukiwania, prezentacji GUI ani zużycia pamięci.
 `just lab-words-revisions` dodatkowo mierzy dotychczasowe aktualizacje
-bufora i snapshot. Wyniki natywne Linux/Windows oczekują potwierdzenia.
+bufora i snapshot. Testy i benchmarki natywne Linux/Windows zaliczone.
+
+### Wyniki v0.1.4
+
+Dodatkowy czas dla ośmiu końcowych podpowiedzi (ms):
+
+| Źródła | Linux | Windows |
+|---:|---:|---:|
+| 4 | 0.000457 | 0.000251 |
+| 100 | 0.004703 | 0.002437 |
+| 1000 | 0.082623 | 0.032090 |
+| 10000 | 1.070800 | 0.468268 |
+
+Wszystkie kontrole zgodności wyników zaliczone.

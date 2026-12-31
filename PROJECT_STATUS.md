@@ -73,10 +73,10 @@
 - Dotychczasowe algorytmy, API i wersje poszczególnych modułów bez zmian.
 - Legion: 195 wykonań testów zaliczonych, Rustdoc OK.
 
-## Przygotowywane wydanie words 0.1.1 / tag v0.1.4
+## Wydanie words 0.1.1 / tag v0.1.4
 
 - Dodano API source_info identyfikujące najlepsze źródło słowa.
 - Ranking, dotychczasowe API i struktura indeksu bez zmian.
 - Brak nowych zależności.
-- Testy i benchmarki Linux/Windows oczekują potwierdzenia.
+- Linux: 229 wykonań testów. Windows: 11 testów words. Wszystkie zaliczone. Benchmarki i Rustdoc OK.
 - Edutor i Selio pozostają bez zmian.

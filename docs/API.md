@@ -21,15 +21,15 @@ W Cargo.toml aplikacji użyj publicznego repozytorium i sprawdzonego tagu:
 
 ```toml
 [dependencies]
-rust-common-search = { git = "https://github.com/python-edu/rust-common.git", tag = "v0.1.3" }
-rust-common-filesystem = { git = "https://github.com/python-edu/rust-common.git", tag = "v0.1.3" }
-rust-common-words = { git = "https://github.com/python-edu/rust-common.git", tag = "v0.1.3" }
-rust-common-catalog = { git = "https://github.com/python-edu/rust-common.git", tag = "v0.1.3" }
+rust-common-search = { git = "https://github.com/python-edu/rust-common.git", tag = "v0.1.4" }
+rust-common-filesystem = { git = "https://github.com/python-edu/rust-common.git", tag = "v0.1.4" }
+rust-common-words = { git = "https://github.com/python-edu/rust-common.git", tag = "v0.1.4" }
+rust-common-catalog = { git = "https://github.com/python-edu/rust-common.git", tag = "v0.1.4" }
 ```
 
 - Dodaj tylko potrzebne pozycje. Nazwy i wersje wszystkich używanych modułów przypinaj do tego samego tagu.
 - Publiczna zależność nie wymaga dostępu do prywatnego mygit.
-- Sprawdź najpierw `git ls-remote https://github.com/python-edu/rust-common.git refs/tags/v0.1.3`.
+- Sprawdź najpierw `git ls-remote https://github.com/python-edu/rust-common.git refs/tags/v0.1.4`.
 - Commituj Cargo.lock w aplikacji. Nie przypinaj branch develop jako wersji produkcyjnej.
 - Zależność `path` jest przydatna tymczasowo w worktree, np. `../../rust-common/crates/search` z `~/tools/worktrees/edutor-matching`. Nie commituj jej jako zależności wydania.
 - Parser TOML jest domyślną funkcją Cargo. Możesz wyłączyć ją przez `default-features = false` dla search/filesystem i używać typów Rust.

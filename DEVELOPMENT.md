@@ -111,3 +111,11 @@ Przykład publikacji kolejnej sprawdzonej wersji:
     git push --atomic github main refs/tags/v0.1.2
 
 Numer tagu należy dostosować do wydawanej wersji.
+
+## Stałe repozytorium testowe Windows
+
+- Katalog: $HOME\rust-common.
+- Aktualizacja przez Git, bez klonowania każdej wersji osobno.
+- Pobieranie wszystkich gałęzi, test wybranego commitu lub tagu.
+- Raporty użytkownika: Linux ~/Pobrane, Windows W:\.
+- Nie modyfikować katalogów Selio ani Edutora podczas testów biblioteki.

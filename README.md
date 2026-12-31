@@ -51,7 +51,7 @@ Własny kod: [MIT](LICENSE).
 Dane SCOWL zachowują własne informacje licencyjne:
 test-lab/datasets/SCOWL-COPYRIGHT.txt.
 
-## v0.1.3
+## v0.1.4
 
 Filesystem 0.1.2: opcjonalne respektowanie .gitignore.
 Testy Linux i Windows zaliczone. Dotychczasowe API bez zmian.
