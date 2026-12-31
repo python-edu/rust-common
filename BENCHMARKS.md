@@ -51,3 +51,15 @@ i kontrolę oczekiwanych zbiorów (rodzaj/nazwa/liczba). Porównuj mediany,
 nie pojedyncze polecenia. Nie narzucamy niestabilnego czasowego progu
 testowi automatycznemu. Porównanie całych list i wyrocznia Git są w testach
 integracyjnych. Uruchom benchmark na Linuxie i Windows.
+
+### Wyniki v0.1.3
+
+Mediany pięciu pomiarów, 20 000 plików, bez/z .gitignore:
+
+| Scenariusz | Linux (ms) | Windows (ms) |
+|---|---:|---:|
+| Brak reguł | 10.506 / 10.717 | 479.172 / 482.346 |
+| Brak dopasowań | 10.750 / 18.039 | 480.294 / 533.585 |
+| Wykluczenia | 10.137 / 13.333 | 480.318 / 427.782 |
+
+Wszystkie kontrole wyników poprawne.
